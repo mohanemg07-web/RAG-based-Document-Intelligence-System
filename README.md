@@ -53,8 +53,12 @@ flowchart TD
 python -m venv .venv && source .venv/Scripts/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-# 1. Build the index (streams Wikipedia -> 50k+ chunks -> FAISS + BM25)
-python -m ingestion.build_index                 # or --target-chunks 8000 for a quick run
+# 1. Get the index. Two options:
+#    (a) small/dev index locally (minutes on CPU):
+python -m ingestion.build_index --target-chunks 8000
+#    (b) the full 50k+ index on a Colab T4 (recommended), then bring it back:
+#        - run ingestion/build_index_colab.ipynb  -> downloads rag_index_artifacts.zip
+python -m ingestion.load_artifacts ~/Downloads/rag_index_artifacts.zip
 
 # 2. See the retrieval stages side by side
 python -m retrieval.demo "who painted the Mona Lisa"
@@ -120,6 +124,11 @@ These constraints shaped the architecture (not afterthoughts):
 - **LangSmith tracing is env-gated** — the app runs fully offline when unset.
 - **Dashboard is a thin HTTP client** (`dashboard/requirements.txt` is just
   streamlit + requests) so Streamlit Cloud builds fast and stays within its limits.
+- **Index built on Colab GPU, served on CPU free tier.** Embedding 50k chunks is
+  RAM/compute-heavy, so the build runs on a Colab T4 ([`ingestion/build_index_colab.ipynb`](ingestion/build_index_colab.ipynb))
+  and the resulting artifacts are downloaded and served read-only — the exact
+  "heavy compute offline, cheap inference online" split this project is about. The
+  real chunk count lives in `data/index/manifest.json` and is validated on load.
 
 ## Known limitations
 

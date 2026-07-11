@@ -9,9 +9,16 @@ set, the rerank column is reported as skipped (honest — no fabricated ordering
 from __future__ import annotations
 
 import argparse
+import sys
 
 from config import settings
 from retrieval.retriever import get_retriever
+
+# Windows consoles default to cp1252; force UTF-8 so box-drawing chars print.
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:
+    pass
 
 
 def _row(rank, cid, score, title):

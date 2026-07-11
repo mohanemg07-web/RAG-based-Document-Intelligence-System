@@ -43,8 +43,9 @@ def build(target_chunks: int, max_articles: int | None) -> None:
     texts = [c["text"] for c in chunks]
     t_emb = time.perf_counter()
     vecs = embedder.encode_passages(texts, show_progress=True)
+    emb_secs = time.perf_counter() - t_emb
     print(f"       embedded {len(texts):,} chunks -> shape {vecs.shape} "
-          f"in {time.perf_counter() - t_emb:.1f}s")
+          f"in {emb_secs:.1f}s ({len(texts)/emb_secs:.1f} chunks/sec)")
 
     print("[4/5] Building FAISS (IndexFlatIP, cosine via normalized vectors) + BM25 ...")
     import faiss

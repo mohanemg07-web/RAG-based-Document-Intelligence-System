@@ -69,3 +69,36 @@ def load_manifest() -> Dict:
 
 def indexes_exist() -> bool:
     return all(p.exists() for p in (CHUNKS_PATH, FAISS_PATH, BM25_PATH, MANIFEST_PATH))
+
+
+def validate_index() -> Dict:
+    """Cross-check the artifacts against the manifest.
+
+    Verifies chunks.jsonl count == manifest n_chunks == FAISS ntotal, and that the
+    BM25 corpus length matches. Used to confirm a downloaded Colab bundle is intact
+    (Checkpoint 1 against the real manifest.json).
+    """
+    import faiss
+
+    if not indexes_exist():
+        return {"ok": False, "error": "one or more index files missing", "dir": str(INDEX_DIR)}
+    manifest = load_manifest()
+    n_chunks = sum(1 for _ in CHUNKS_PATH.open("r", encoding="utf-8"))
+    index = faiss.read_index(str(FAISS_PATH))
+    bm25 = load_bm25()
+    bm25_n = len(getattr(bm25, "doc_len", []))
+    report = {
+        "dir": str(INDEX_DIR),
+        "manifest_n_chunks": manifest.get("n_chunks"),
+        "chunks_jsonl_count": n_chunks,
+        "faiss_ntotal": int(index.ntotal),
+        "bm25_docs": bm25_n,
+        "embedding_model": manifest.get("embedding_model"),
+        "embedding_dim": manifest.get("embedding_dim"),
+        "created_utc": manifest.get("created_utc"),
+    }
+    report["ok"] = (
+        manifest.get("n_chunks") == n_chunks == int(index.ntotal) == bm25_n
+        and index.d == manifest.get("embedding_dim")
+    )
+    return report
