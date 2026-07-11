@@ -1,0 +1,30 @@
+# FastAPI backend image. CPU-only, slim, sized for Render's 512 MB free tier.
+FROM python:3.10-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    HF_HUB_DISABLE_TELEMETRY=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+# System deps kept minimal (faiss-cpu wheels are self-contained)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY config.py .
+COPY app/ ./app/
+COPY ingestion/ ./ingestion/
+COPY retrieval/ ./retrieval/
+
+# The built index is mounted at runtime (see docker-compose.yml) so the image
+# stays small and rebuilding data doesn't require rebuilding the image.
+#   host ./data/index  ->  /app/data/index
+ENV EMBEDDING_DEVICE=cpu
+EXPOSE 8000
+
+# Render sets $PORT; default to 8000 locally.
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

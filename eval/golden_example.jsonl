@@ -1,0 +1,3 @@
+{"id": "EXAMPLE-1", "question": "In which year did the Apollo 11 mission land humans on the Moon?", "ground_truth": "1969.", "source_chunk_id": "EXAMPLE", "source_doc_id": "EXAMPLE", "source_title": "Apollo 11"}
+{"id": "EXAMPLE-2", "question": "What is the chemical symbol for gold?", "ground_truth": "Au.", "source_chunk_id": "EXAMPLE", "source_doc_id": "EXAMPLE", "source_title": "Gold"}
+{"id": "EXAMPLE-3", "question": "Who developed the theory of general relativity?", "ground_truth": "Albert Einstein.", "source_chunk_id": "EXAMPLE", "source_doc_id": "EXAMPLE", "source_title": "General relativity"}

@@ -1,0 +1,158 @@
+# RAG-based Document Intelligence System
+
+Production-shaped Retrieval-Augmented Generation over a **50,000+ chunk** Wikipedia
+corpus, built to run end-to-end on **free tiers**: FastAPI backend on Render
+(512 MB), Streamlit dashboard on Streamlit Community Cloud, embeddings via a small
+HuggingFace model on CPU.
+
+**Pipeline:** FAISS (dense) + BM25 (sparse) → Reciprocal Rank Fusion → Cohere
+Rerank → Cohere `command-r` generation with grounded citations. Async FastAPI,
+in-process LRU cache, LangSmith tracing, and a RAGAS + citation-accuracy +
+latency evaluation harness.
+
+> **On the numbers:** every metric in this README is either **measured** (with a
+> link to the raw JSON in [`eval/results/`](eval/results/)) or marked **pending**.
+> No placeholder numbers. See [`eval/RESULTS.md`](eval/RESULTS.md) for the current
+> measured table.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    subgraph Ingestion["Ingestion (offline)"]
+        W[wikimedia/wikipedia stream] --> C[RecursiveCharacterTextSplitter<br/>800 / 120]
+        C --> E[bge-small-en-v1.5<br/>CPU embeddings]
+        E --> F[(FAISS IndexFlatIP)]
+        C --> B[(BM25 rank_bm25)]
+    end
+
+    subgraph API["FastAPI backend (Render free tier)"]
+        Q[POST /query] --> CACHE{LRU cache hit?}
+        CACHE -- yes --> RESP[answer + citations]
+        CACHE -- no --> DENSE[Dense: FAISS top-k]
+        CACHE -- no --> SPARSE[Sparse: BM25 top-k]
+        DENSE --> RRF[Reciprocal Rank Fusion k=60]
+        SPARSE --> RRF
+        RRF --> RERANK[Cohere Rerank top-20 -> top-5]
+        RERANK --> GEN[Cohere command-r<br/>grounded citations]
+        GEN --> RESP
+    end
+
+    subgraph Dashboard["Streamlit Cloud"]
+        UI[Query UI + per-stage scores] --> Q
+    end
+
+    F -.-> DENSE
+    B -.-> SPARSE
+    API -.traces.-> LS[LangSmith]
+```
+
+## Quickstart
+
+```bash
+python -m venv .venv && source .venv/Scripts/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+# 1. Build the index (streams Wikipedia -> 50k+ chunks -> FAISS + BM25)
+python -m ingestion.build_index                 # or --target-chunks 8000 for a quick run
+
+# 2. See the retrieval stages side by side
+python -m retrieval.demo "who painted the Mona Lisa"
+
+# 3. Run the API
+uvicorn app.main:app --reload
+curl -s localhost:8000/health
+
+# 4. Query it
+curl -s -X POST localhost:8000/query -H "Content-Type: application/json" \
+     -d '{"query":"When did World War II end?"}' | python -m json.tool
+
+# 5. Dashboard
+streamlit run dashboard/app.py
+```
+
+Generation and reranking need a **Cohere** key (free trial):
+
+```bash
+cp .env.example .env    # then set COHERE_API_KEY
+```
+
+Without a key the system still runs: retrieval works fully; generation/rerank
+degrade gracefully and say so (no fabricated answers).
+
+## Measured results
+
+Pulled from [`eval/RESULTS.md`](eval/RESULTS.md) (regenerate with
+`python -m eval.make_results_md`). Each metric is backed by a timestamped file in
+[`eval/results/`](eval/results/) or marked **pending** until its eval is run.
+
+| Metric | Where it's proven |
+|---|---|
+| RAGAS faithfulness / relevancy / context precision / recall | `eval/results/ragas_*.json` |
+| Citation accuracy (rubric: [`eval/CITATION_RUBRIC.md`](eval/CITATION_RUBRIC.md)) | `eval/results/citation_*.json` |
+| Latency: dense-only vs hybrid+rerank vs cache | `eval/results/latency_*.json` |
+
+Run the evals:
+
+```bash
+pip install -r requirements-eval.txt
+python -m eval.generate_golden            # -> eval/golden_200.jsonl (needs COHERE_API_KEY)
+python -m eval.run_ragas                  # -> eval/results/ragas_*.json
+python -m eval.citation_accuracy          # -> eval/results/citation_*.json
+python -m eval.benchmark_latency          # -> eval/results/latency_*.json  (baseline is keyless)
+python -m eval.make_results_md            # -> eval/RESULTS.md
+```
+
+## Free-tier design decisions
+
+These constraints shaped the architecture (not afterthoughts):
+
+- **Embeddings = `BAAI/bge-small-en-v1.5` on CPU.** 384-dim, ~130 MB — fits free
+  RAM and needs no GPU. Larger models were rejected on the 512 MB budget.
+- **FAISS `IndexFlatIP` with normalized vectors.** Exact cosine search; 50k × 384
+  float32 ≈ 77 MB — cheap and no training step. (See "more compute" for IVF/HNSW.)
+- **In-process LRU cache, not Redis.** Render free tier has no managed Redis and a
+  single instance, so an external cache adds latency and cost for no gain. The
+  `CacheBackend` interface is Redis-shaped so it's a drop-in swap on a paid tier.
+- **Reranker client is lazy-loaded**; embedding model + indexes load once at
+  startup. Peak RSS is printed at boot so the 512 MB budget stays observable.
+- **Cohere for both generation and rerank** — one free-trial key, one dependency.
+- **LangSmith tracing is env-gated** — the app runs fully offline when unset.
+- **Dashboard is a thin HTTP client** (`dashboard/requirements.txt` is just
+  streamlit + requests) so Streamlit Cloud builds fast and stays within its limits.
+
+## Known limitations
+
+- **Render cold starts:** free web services spin down after ~15 min idle and take
+  ~30–60 s to wake. First request after idle is slow; there's no free always-on.
+- **Index on ephemeral disk:** the full 50k index isn't committed; free tier needs
+  either a smaller index built at deploy (`--target-chunks 8000`) or a fetch step
+  (see [`docker/DEPLOY.md`](docker/DEPLOY.md) and `render.yaml`).
+- **Cohere free-trial rate limits** cap eval throughput; the 200-question RAGAS +
+  citation runs may need to be chunked.
+- **CPU embedding** makes index build the slowest step (minutes for 50k chunks).
+
+## What I'd do with more compute
+
+- Swap FAISS `IndexFlatIP` for `IVF-PQ` or `HNSW` for sub-linear search at 1M+ chunks.
+- Larger embedding model (`bge-base`/`bge-large`) + GPU, and a fine-tuned reranker.
+- Persistent Redis cache + horizontal API replicas behind a load balancer.
+- Always-on host (no cold starts), and a nightly eval job writing to `eval/results/`.
+- Expand the golden set to 1k+ with human review, and add answer-correctness /
+  hallucination-rate metrics alongside RAGAS.
+
+## Repo layout
+
+```
+app/          FastAPI backend (async /query, /health, /metrics, cache, generation)
+ingestion/    loaders, chunking, embedder, build_index
+retrieval/    hybrid search, RRF, Cohere rerank, demo  (+ retrieval/README.md)
+eval/         golden set, RAGAS, citation accuracy, latency benchmark, results/
+dashboard/    Streamlit app
+docker/        Dockerfiles, docker-compose, DEPLOY.md
+config.py     single source of truth for all tunables
+```
+
+## License
+
+MIT (see `LICENSE`).

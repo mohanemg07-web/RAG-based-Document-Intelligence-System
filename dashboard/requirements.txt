@@ -1,0 +1,4 @@
+# Streamlit Community Cloud installs from this file. Kept tiny — the dashboard is
+# a thin client that only calls the Render API over HTTP.
+streamlit==1.37.1
+requests==2.32.3

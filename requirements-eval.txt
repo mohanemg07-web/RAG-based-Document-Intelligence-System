@@ -1,0 +1,4 @@
+# Evaluation-only deps (heavier). Install on top of requirements.txt:
+#   pip install -r requirements.txt -r requirements-eval.txt
+# Kept separate so the API/Docker image stays small for Render's 512 MB free tier.
+ragas==0.1.16

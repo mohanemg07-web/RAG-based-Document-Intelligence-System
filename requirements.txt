@@ -1,0 +1,25 @@
+# Core RAG stack — pinned for reproducibility (Python 3.10+, CPU-only)
+# Install:  pip install -r requirements.txt
+langchain==0.2.16
+langchain-community==0.2.16
+langchain-text-splitters==0.2.4
+langchain-cohere==0.1.9
+faiss-cpu==1.8.0
+rank-bm25==0.2.2
+sentence-transformers==3.0.1
+cohere==5.8.0
+datasets==2.20.0
+numpy==1.26.4
+
+# API + dashboard
+fastapi==0.111.0
+uvicorn[standard]==0.30.1
+streamlit==1.37.1
+requests==2.32.3
+
+# Config / tracing / infra
+pydantic==2.8.2
+pydantic-settings==2.4.0
+python-dotenv==1.0.1
+langsmith==0.1.99
+psutil==6.0.0

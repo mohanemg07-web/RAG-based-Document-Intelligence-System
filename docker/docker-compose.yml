@@ -1,0 +1,38 @@
+# One-command local stack:  docker compose -f docker/docker-compose.yml up
+#
+# Prereq: build the index on the host first so ../data/index is populated:
+#   python -m ingestion.build_index
+# It is mounted read-only into the API container.
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../data/index:/app/data/index:ro
+    environment:
+      - COHERE_API_KEY=${COHERE_API_KEY:-}
+      - LANGCHAIN_TRACING_V2=${LANGCHAIN_TRACING_V2:-false}
+      - LANGCHAIN_API_KEY=${LANGCHAIN_API_KEY:-}
+      - EMBEDDING_DEVICE=cpu
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen('http://localhost:8000/health'); sys.exit(0)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  dashboard:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.dashboard
+    ports:
+      - "8501:8501"
+    environment:
+      # inside the compose network the API is reachable as http://api:8000
+      - API_URL=http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy

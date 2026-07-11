@@ -1,0 +1,30 @@
+# Render Blueprint for the FastAPI backend (free tier).
+# Docs: https://render.com/docs/blueprint-spec
+#
+# NOTE ON FREE TIER + THE INDEX: Render's free tier has an ephemeral filesystem
+# and no way to ship the ~large built index in the repo. Two supported options:
+#   (A) commit a SMALL index (e.g. build with --target-chunks 8000) so it fits,
+#       or download it at boot from a release asset / object store in preDeploy;
+#   (B) use a Render Disk (paid) to persist a full 50k index.
+# The default below runs the API; wire your index-fetch step into `preDeployCommand`.
+services:
+  - type: web
+    name: rag-document-intelligence-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # Fetch/prepare the index before the app starts (customize for your storage):
+    # preDeployCommand: python -m ingestion.build_index --target-chunks 8000
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: COHERE_API_KEY
+        sync: false            # set in the Render dashboard (secret)
+      - key: LANGCHAIN_TRACING_V2
+        value: "false"
+      - key: LANGCHAIN_API_KEY
+        sync: false
+      - key: EMBEDDING_DEVICE
+        value: cpu
+      - key: PYTHON_VERSION
+        value: "3.10.4"
+    healthCheckPath: /health

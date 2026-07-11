@@ -1,0 +1,34 @@
+# Secrets
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Built indexes & downloaded data (reproducible via `python -m ingestion.build_index`)
+data/index/*
+!data/index/.gitkeep
+data/cache/
+.hf_cache/
+
+# HuggingFace / model caches
+*.bin
+*.safetensors
+sentence-transformers/
+
+# Eval: keep committed results, ignore scratch
+eval/results/*.tmp
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
