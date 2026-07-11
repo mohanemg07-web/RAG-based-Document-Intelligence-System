@@ -30,6 +30,9 @@ from pathlib import Path
 from ingestion import store
 
 REQUIRED = ["chunks.jsonl", "faiss.index", "bm25.pkl", "manifest.json"]
+# Optional artifacts a Colab bundle may also carry.
+OPTIONAL_INDEX = ["faiss_fp16.index"]          # -> data/index/
+OPTIONAL_RESULTS_GLOB = "latency_colab_*.json"  # -> eval/results/
 
 
 def _find_bundle_root(root: Path) -> Path:
@@ -57,6 +60,16 @@ def install(src: Path) -> None:
         store.INDEX_DIR.mkdir(parents=True, exist_ok=True)
         for f in REQUIRED:
             shutil.copy2(bundle / f, store.INDEX_DIR / f)
+        for f in OPTIONAL_INDEX:
+            if (bundle / f).exists():
+                shutil.copy2(bundle / f, store.INDEX_DIR / f)
+                print(f"  + optional {f}")
+        # Colab latency results -> eval/results/ so make_results_md can consume them
+        results_dir = Path(__file__).resolve().parent.parent / "eval" / "results"
+        for lat in bundle.glob(OPTIONAL_RESULTS_GLOB):
+            results_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(lat, results_dir / lat.name)
+            print(f"  + {lat.name} -> eval/results/")
     print(f"Installed artifacts -> {store.INDEX_DIR}")
 
 

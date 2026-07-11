@@ -16,9 +16,17 @@ from config import settings
 
 INDEX_DIR: Path = settings.index_dir
 CHUNKS_PATH = INDEX_DIR / "chunks.jsonl"
-FAISS_PATH = INDEX_DIR / "faiss.index"
+FAISS_PATH = INDEX_DIR / "faiss.index"          # flat fp32 (canonical)
+FAISS_FP16_PATH = INDEX_DIR / "faiss_fp16.index"  # optional half-precision variant
 BM25_PATH = INDEX_DIR / "bm25.pkl"
 MANIFEST_PATH = INDEX_DIR / "manifest.json"
+
+
+def faiss_path(variant: str = "flat") -> Path:
+    """Resolve the FAISS index file for a variant, falling back to flat."""
+    if variant == "fp16" and FAISS_FP16_PATH.exists():
+        return FAISS_FP16_PATH
+    return FAISS_PATH
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 
@@ -96,6 +104,7 @@ def validate_index() -> Dict:
         "embedding_model": manifest.get("embedding_model"),
         "embedding_dim": manifest.get("embedding_dim"),
         "created_utc": manifest.get("created_utc"),
+        "faiss_variants": ["flat"] + (["fp16"] if FAISS_FP16_PATH.exists() else []),
     }
     report["ok"] = (
         manifest.get("n_chunks") == n_chunks == int(index.ntotal) == bm25_n

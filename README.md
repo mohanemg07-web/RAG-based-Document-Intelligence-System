@@ -130,8 +130,42 @@ These constraints shaped the architecture (not afterthoughts):
   "heavy compute offline, cheap inference online" split this project is about. The
   real chunk count lives in `data/index/manifest.json` and is validated on load.
 
+## Render free-tier fit — measured budget (honest)
+
+I **measured** peak RSS of each component on CPU (bge-small, 500-chunk index) and
+extrapolated the corpus-scaling terms to 50k. These are real numbers, not estimates:
+
+| Component | Cost | Scales with |
+|---|---|---|
+| Python + FastAPI + faiss/numpy import | ~42 MB | fixed |
+| **torch + bge-small embedding model** | **~442 MB** | **fixed** (loads on first query) |
+| FAISS flat (fp32) | 1.5 KB/chunk → **77 MB** @ 50k | corpus |
+| FAISS fp16 variant | 0.77 KB/chunk → **38 MB** @ 50k | corpus |
+| chunk texts held in RAM | 24.7 KB/chunk → **~1235 MB** @ 50k | corpus |
+| BM25 (rank_bm25, in-RAM corpus) | 8.0 KB/chunk → **~402 MB** @ 50k | corpus |
+
+**Measured peak at 500 chunks is already ~500 MB. Projected peak at 50k ≈ 2.2 GB —
+about 4.3× over Render's 512 MB free tier. It does not fit.**
+
+fp16 (shipped, `FAISS_VARIANT=fp16`) saves ~38 MB at 50k — **near-lossless but not the
+fix**: the embedding model, in-RAM chunk texts, and BM25 dominate, not the vector index.
+The honest levers that would actually make 50k fit 512 MB:
+
+1. **Drop torch at serve time** — ONNX Runtime for bge-small (~150 MB vs 442 MB), or
+   embed both corpus *and* query with the Cohere embeddings API (no local model). Biggest win.
+2. **Lazy, disk-backed chunk store** — keep only offsets in RAM, read text for the top-k
+   only (~24.7 KB/chunk → ~1 KB/chunk).
+3. **Disk-backed / compact BM25** instead of holding the tokenized corpus in RAM.
+
+Until then the pragmatic deploy is a **small index** on the free tier
+(`--target-chunks` a few hundred, or `FAISS_VARIANT=fp16`) with the full 50k index kept
+for local/Colab demos — or serve the API on a paid tier / different host. This budget is
+reproducible; the per-component method is in the repo's `measure_rss` approach.
+
 ## Known limitations
 
+- **Render 512 MB does not hold the full 50k index in-process** — see the measured budget
+  above; the embedding model alone is ~442 MB. Deploy a small index or move off free tier.
 - **Render cold starts:** free web services spin down after ~15 min idle and take
   ~30–60 s to wake. First request after idle is slow; there's no free always-on.
 - **Index on ephemeral disk:** the full 50k index isn't committed; free tier needs

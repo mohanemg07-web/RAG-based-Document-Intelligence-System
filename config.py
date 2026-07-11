@@ -49,6 +49,12 @@ class Settings(BaseSettings):
     top_k_dense: int = 20
     top_k_sparse: int = 20
     rrf_k: int = 60              # Reciprocal Rank Fusion constant
+
+    # Which FAISS index the app loads. "flat" = exact fp32 (faiss.index);
+    # "fp16" = scalar-quantized half-precision (faiss_fp16.index, ~50% smaller,
+    # near-lossless for normalized vectors). Both are written by the Colab build;
+    # falls back to flat if the chosen variant file is missing.
+    faiss_variant: str = "flat"  # flat | fp16
     rerank_top_n_in: int = 20    # candidates fed into Cohere Rerank
     rerank_top_n_out: int = 5    # final passages returned
     rerank_model: str = "rerank-english-v3.0"

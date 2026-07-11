@@ -25,8 +25,9 @@ CV_TARGETS = {
 }
 
 
-def _latest(prefix: str):
-    files = sorted(RESULTS_DIR.glob(f"{prefix}_*.json"))
+def _latest(prefix: str, exclude: str | None = None):
+    files = sorted(f for f in RESULTS_DIR.glob(f"{prefix}_*.json")
+                   if not (exclude and exclude in f.name))
     if not files:
         return None, None
     f = files[-1]
@@ -44,7 +45,8 @@ def _flag(measured, target, higher_better=True, tol=0.0):
 def main() -> None:
     ragas, ragas_f = _latest("ragas")
     citation, citation_f = _latest("citation")
-    latency, latency_f = _latest("latency")
+    latency, latency_f = _latest("latency", exclude="_colab_")
+    latency_colab, latency_colab_f = _latest("latency_colab")
 
     lines = ["# Measured evaluation results", "",
              "> All numbers below come from actual runs saved in `eval/results/`. "
@@ -106,6 +108,31 @@ def main() -> None:
                   "(dense-only baseline runs without a key)."]
     lines.append("")
 
+    # Colab latency (hardware-attributed, from the build notebook)
+    lines += ["## Latency benchmark — Colab (hardware-attributed)", ""]
+    if latency_colab:
+        c = latency_colab["configs"]
+        d = latency_colab["deltas"]
+        hw = latency_colab.get("hardware", {})
+        lines += [f"Source: `eval/results/{latency_colab_f}` — {latency_colab['measures']}; "
+                  f"N={latency_colab['n_queries']} queries.",
+                  f"Hardware: GPU=`{hw.get('gpu')}`, CPU={hw.get('cpu_count')}, "
+                  f"RAM={hw.get('ram_gb')} GB, device=`{hw.get('device')}`.", "",
+                  "| Config | mean (ms) | p50 (ms) | P95 (ms) |",
+                  "|---|---|---|---|",
+                  f"| dense-only | {c['dense_only']['mean_ms']} | {c['dense_only']['p50_ms']} | {c['dense_only']['p95_ms']} |",
+                  f"| hybrid (no rerank) | {c['hybrid']['mean_ms']} | {c['hybrid']['p50_ms']} | {c['hybrid']['p95_ms']} |",
+                  f"| hybrid + cache hit | {c['hybrid_cache_hit']['mean_ms']} | {c['hybrid_cache_hit']['p50_ms']} | {c['hybrid_cache_hit']['p95_ms']} |",
+                  "",
+                  f"- hybrid vs dense (mean): **{d['hybrid_vs_dense_mean_pct']}%**",
+                  f"- cache vs hybrid (mean): **{d['cache_vs_hybrid_mean_pct']}%**",
+                  "- NB: GPU-embedded on Colab; the Render CPU free tier is slower (see README 'Render fit')."]
+    else:
+        lines += ["**pending** — produced by the Colab build notebook "
+                  "(`ingestion/build_index_colab.ipynb`, section 6) and installed via "
+                  "`load_artifacts`."]
+    lines.append("")
+
     # Each row: aspirational CV target vs the MEASURED value, explicitly labelled
     # MEASURED or PENDING, with the exact source JSON path (or the command to produce it).
     def row(claim, target, value_str, source, higher_better=True):
@@ -124,10 +151,11 @@ def main() -> None:
                   ragas_f or "python -m eval.run_ragas"),
               row("Citation accuracy", "0.91", _cval(citation),
                   citation_f or "python -m eval.citation_accuracy"),
-              row("Latency reduction", "40%", _dval(latency, "cache_vs_hybrid_mean_pct", "%"),
-                  latency_f or "python -m eval.benchmark_latency"),
-              row("P95 latency", "< 800 ms", _p95(latency),
-                  latency_f or "python -m eval.benchmark_latency"),
+              row("Latency reduction", "40%",
+                  _dval(latency or latency_colab, "cache_vs_hybrid_mean_pct", "%"),
+                  latency_f or latency_colab_f or "python -m eval.benchmark_latency"),
+              row("P95 latency (hybrid)", "< 800 ms", _p95(latency, latency_colab),
+                  latency_f or latency_colab_f or "python -m eval.benchmark_latency"),
               ""]
 
     OUT.write_text("\n".join(lines), encoding="utf-8")
@@ -155,10 +183,12 @@ def _dval(latency, key, suffix=""):
     return f"{v}{suffix}" if v is not None else None
 
 
-def _p95(latency):
-    if not latency:
-        return None
-    return f"{latency['configs']['hybrid_rerank']['p95_ms']} ms"
+def _p95(latency, latency_colab=None):
+    if latency:
+        return f"{latency['configs']['hybrid_rerank']['p95_ms']} ms"
+    if latency_colab:
+        return f"{latency_colab['configs']['hybrid']['p95_ms']} ms (Colab GPU)"
+    return None
 
 
 if __name__ == "__main__":

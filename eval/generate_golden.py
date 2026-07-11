@@ -3,9 +3,10 @@
     python -m eval.generate_golden [--n 200]
 
 For each sampled chunk, Cohere command-r produces a self-contained question whose
-answer is present in that chunk, plus a concise ground-truth answer. Output is
-written to eval/golden_200.jsonl in a reviewable, one-record-per-line format so
-you can manually spot-check it (as the brief requires).
+answer is present in that chunk, plus a concise ground-truth answer. A 20-question
+sample is printed first and the script PAUSES for your approval (checklist:
+eval/GOLDEN_REVIEW.md) before writing the full eval/golden_200.jsonl. Pass --yes to
+skip the pause. Output is one JSON record per line for easy manual spot-checking.
 
 Requires COHERE_API_KEY. Without it, this refuses to run rather than fabricate a
 dataset. See eval/golden_example.jsonl for the exact schema.
@@ -60,7 +61,11 @@ def _gen_one(client, chunk: dict) -> dict | None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=200)
+    ap.add_argument("--sample-size", type=int, default=20,
+                    help="questions to show for manual review before generating the full set")
     ap.add_argument("--seed", type=int, default=13)
+    ap.add_argument("--yes", action="store_true",
+                    help="skip the review pause (non-interactive / CI)")
     args = ap.parse_args()
 
     if not settings.has_cohere:
@@ -77,22 +82,56 @@ def main() -> None:
     # sample from chunks with enough substance to ground a question
     pool = [c for c in chunks if len(c["text"]) > 400]
     rng.shuffle(pool)
+    pool_iter = iter(pool)
 
-    rows, tried = [], 0
-    for chunk in pool:
-        if len(rows) >= args.n:
-            break
-        tried += 1
-        row = _gen_one(client, chunk)
-        if row:
-            rows.append(row)
-            if len(rows) % 10 == 0:
-                print(f"  generated {len(rows)}/{args.n} (tried {tried})")
+    rows, state = [], {"tried": 0}
 
+    def gen_until(target: int) -> None:
+        for chunk in pool_iter:
+            if len(rows) >= target:
+                return
+            state["tried"] += 1
+            row = _gen_one(client, chunk)
+            if row:
+                rows.append(row)
+                if len(rows) % 10 == 0:
+                    print(f"  generated {len(rows)}/{args.n} (tried {state['tried']})")
+
+    # Phase 1: generate the review sample and PAUSE for manual approval.
+    sample_n = min(args.sample_size, args.n)
+    print(f"Generating {sample_n} sample questions for review ...")
+    gen_until(sample_n)
+    _print_review_sample(rows[:sample_n])
+
+    if not args.yes:
+        try:
+            resp = input(f"\nReview against eval/GOLDEN_REVIEW.md. Approve and generate the "
+                         f"full {args.n}? [y/N]: ").strip().lower()
+        except EOFError:
+            resp = ""
+        if resp != "y":
+            print("Aborted — no golden_200.jsonl written. Adjust prompt/seed and re-run "
+                  "(or pass --yes to skip this pause).")
+            return
+
+    # Phase 2: generate the remainder and write.
+    print(f"Approved. Generating the remaining {args.n - len(rows)} ...")
+    gen_until(args.n)
     with OUT_PATH.open("w", encoding="utf-8") as f:
         for r in rows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
     print(f"Wrote {len(rows)} questions -> {OUT_PATH}")
+
+
+def _print_review_sample(sample) -> None:
+    print("\n" + "=" * 70)
+    print(f"REVIEW SAMPLE — {len(sample)} questions (checklist: eval/GOLDEN_REVIEW.md)")
+    print("=" * 70)
+    for i, r in enumerate(sample, 1):
+        print(f"\n[{i}] id={r['id']}  (source: '{r['source_title']}', chunk {r['source_chunk_id']})")
+        print(f"    Q : {r['question']}")
+        print(f"    GT: {r['ground_truth']}")
+    print("\n" + "=" * 70)
 
 
 if __name__ == "__main__":

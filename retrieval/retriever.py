@@ -38,7 +38,11 @@ class HybridRetriever:
                 "Indexes not found. Run `python -m ingestion.build_index` first."
             )
         self.chunks = store.load_chunks()
-        self.faiss_index = faiss.read_index(str(store.FAISS_PATH))
+        fpath = store.faiss_path(settings.faiss_variant)
+        if settings.faiss_variant == "fp16" and fpath == store.FAISS_PATH:
+            print(f"[retriever] faiss_variant=fp16 requested but {store.FAISS_FP16_PATH.name} "
+                  f"not found; using flat index.")
+        self.faiss_index = faiss.read_index(str(fpath))
         self.bm25 = store.load_bm25()
         self.embedder = Embedder()
         self._loaded = True
