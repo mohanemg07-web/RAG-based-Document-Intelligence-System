@@ -31,7 +31,7 @@ Cold-start note: free web services **spin down after ~15 min idle** and take
 uptime pinger only partially mitigates this and may violate fair-use. Document
 this as a known limitation rather than pretending it's production-grade uptime.
 
-1. Push this repo to `github.com/mohanemg07-web/rag-document-intelligence`.
+1. Push this repo to `github.com/mohanemg07-web/RAG-based-Document-Intelligence-System`.
 2. Render dashboard → **New → Blueprint** → connect the repo. It reads
    `render.yaml`.
 3. Decide how the index reaches the instance (free tier filesystem is ephemeral):
@@ -41,7 +41,7 @@ this as a known limitation rather than pretending it's production-grade uptime.
      `preDeployCommand`.
 4. In **Environment**, set `COHERE_API_KEY` (and `LANGCHAIN_API_KEY` if tracing).
 5. **Create Web Service** → wait for build → hit `/health`.
-6. Copy the service URL (e.g. `https://rag-document-intelligence-api.onrender.com`).
+6. Copy the service URL (e.g. `https://rag-based-document-intelligence-api.onrender.com`).
 
 ## Streamlit Community Cloud (dashboard)
 
@@ -49,7 +49,7 @@ this as a known limitation rather than pretending it's production-grade uptime.
    main file `dashboard/app.py`.
 2. **Advanced settings → Secrets**, add:
    ```toml
-   API_URL = "https://rag-document-intelligence-api.onrender.com"
+   API_URL = "https://rag-based-document-intelligence-api.onrender.com"
    ```
 3. **Deploy**. Streamlit installs `dashboard/requirements.txt` automatically.
 4. Open the app; the sidebar should show the backend as healthy. (First request

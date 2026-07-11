@@ -62,7 +62,7 @@ class Settings(BaseSettings):
     cohere_api_key: str = ""
     langchain_tracing_v2: bool = False
     langchain_api_key: str = ""
-    langchain_project: str = "rag-document-intelligence"
+    langchain_project: str = "rag-based-document-intelligence-system"
     langchain_endpoint: str = "https://api.smith.langchain.com"
 
     # ---- API / cache ----

@@ -9,7 +9,7 @@
 # The default below runs the API; wire your index-fetch step into `preDeployCommand`.
 services:
   - type: web
-    name: rag-document-intelligence-api
+    name: rag-based-document-intelligence-api
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
