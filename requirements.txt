@@ -4,6 +4,8 @@ langchain==0.2.16
 langchain-community==0.2.16
 langchain-text-splitters==0.2.4
 langchain-cohere==0.1.9
+# faiss-cpu MUST match ingestion/build_index_colab.ipynb so the Colab-built index and
+# this loader use the same faiss version (index format agreement). Both are 1.8.0.
 faiss-cpu==1.8.0
 rank-bm25==0.2.2
 sentence-transformers==3.0.1
