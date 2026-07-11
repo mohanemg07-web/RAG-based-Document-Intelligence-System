@@ -14,12 +14,14 @@
 
 **pending** — run `python -m eval.benchmark_latency` (dense-only baseline runs without a key).
 
-## CV reconciliation
+## CV reconciliation (measured vs aspirational)
 
-| CV claim | Measured value | File of record |
-|---|---|---|
-| faithfulness 0.89 | pending | — |
-| relevancy 0.85 | pending | — |
-| 91% citation accuracy | pending | — |
-| 40% latency reduction | pending (cache vs hybrid) | — |
-| P95 < 800 ms | pending | — |
+Status is **MEASURED** (value came from the linked JSON) or **PENDING** (the run command is shown instead of a number — never a placeholder).
+
+| CV claim | Aspirational target | Measured | Status | Source |
+|---|---|---|---|---|
+| Faithfulness | 0.89 | — | **PENDING** | `python -m eval.run_ragas` |
+| Answer relevancy | 0.85 | — | **PENDING** | `python -m eval.run_ragas` |
+| Citation accuracy | 0.91 | — | **PENDING** | `python -m eval.citation_accuracy` |
+| Latency reduction | 40% | — | **PENDING** | `python -m eval.benchmark_latency` |
+| P95 latency | < 800 ms | — | **PENDING** | `python -m eval.benchmark_latency` |

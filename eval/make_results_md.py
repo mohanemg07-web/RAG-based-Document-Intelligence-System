@@ -106,38 +106,59 @@ def main() -> None:
                   "(dense-only baseline runs without a key)."]
     lines.append("")
 
-    lines += ["## CV reconciliation", "",
-              "| CV claim | Measured value | File of record |",
-              "|---|---|---|",
-              f"| faithfulness 0.89 | {_val(ragas, 'aggregates', 'faithfulness')} | {ragas_f or '—'} |",
-              f"| relevancy 0.85 | {_val(ragas, 'aggregates', 'answer_relevancy')} | {ragas_f or '—'} |",
-              f"| 91% citation accuracy | {_top(citation, 'citation_accuracy')} | {citation_f or '—'} |",
-              f"| 40% latency reduction | {_val(latency, 'deltas', 'cache_vs_hybrid_mean_pct')} (cache vs hybrid) | {latency_f or '—'} |",
-              f"| P95 < 800 ms | {_p95(latency)} | {latency_f or '—'} |",
+    # Each row: aspirational CV target vs the MEASURED value, explicitly labelled
+    # MEASURED or PENDING, with the exact source JSON path (or the command to produce it).
+    def row(claim, target, value_str, source, higher_better=True):
+        if value_str is None:
+            return f"| {claim} | {target} | — | **PENDING** | `{source}` |"
+        return f"| {claim} | {target} | {value_str} | **MEASURED** | `eval/results/{source}` |"
+
+    lines += ["## CV reconciliation (measured vs aspirational)", "",
+              "Status is **MEASURED** (value came from the linked JSON) or **PENDING** "
+              "(the run command is shown instead of a number — never a placeholder).", "",
+              "| CV claim | Aspirational target | Measured | Status | Source |",
+              "|---|---|---|---|---|",
+              row("Faithfulness", "0.89", _fval(ragas, "faithfulness"),
+                  ragas_f or "python -m eval.run_ragas"),
+              row("Answer relevancy", "0.85", _fval(ragas, "answer_relevancy"),
+                  ragas_f or "python -m eval.run_ragas"),
+              row("Citation accuracy", "0.91", _cval(citation),
+                  citation_f or "python -m eval.citation_accuracy"),
+              row("Latency reduction", "40%", _dval(latency, "cache_vs_hybrid_mean_pct", "%"),
+                  latency_f or "python -m eval.benchmark_latency"),
+              row("P95 latency", "< 800 ms", _p95(latency),
+                  latency_f or "python -m eval.benchmark_latency"),
               ""]
 
     OUT.write_text("\n".join(lines), encoding="utf-8")
     print(f"Wrote {OUT}")
 
 
-def _val(obj, section, key):
-    if not obj:
-        return "pending"
-    v = obj.get(section, {}).get(key)
-    return f"{v:.4f}" if isinstance(v, float) else (str(v) if v is not None else "pending")
+def _fval(ragas, key):
+    if not ragas:
+        return None
+    v = ragas.get("aggregates", {}).get(key)
+    return f"{v:.4f}" if isinstance(v, (int, float)) else None
 
 
-def _top(obj, key):
-    if not obj:
-        return "pending"
-    v = obj.get(key)
-    return f"{v:.4f}" if isinstance(v, float) else (str(v) if v is not None else "pending")
+def _cval(citation):
+    if not citation:
+        return None
+    v = citation.get("citation_accuracy")
+    return f"{v:.4f}" if isinstance(v, (int, float)) else None
+
+
+def _dval(latency, key, suffix=""):
+    if not latency:
+        return None
+    v = latency.get("deltas", {}).get(key)
+    return f"{v}{suffix}" if v is not None else None
 
 
 def _p95(latency):
     if not latency:
-        return "pending"
-    return f"{latency['configs']['hybrid_rerank']['p95_ms']} ms (hybrid P95)"
+        return None
+    return f"{latency['configs']['hybrid_rerank']['p95_ms']} ms"
 
 
 if __name__ == "__main__":

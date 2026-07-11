@@ -53,7 +53,7 @@ def main() -> None:
     args = ap.parse_args()
 
     if not settings.has_cohere:
-        raise SystemExit("COHERE_API_KEY not set — cannot grade citations. No fake number written.")
+        raise SystemExit("COHERE_API_KEY not set - cannot grade citations. No fake number written.")
 
     golden_path = Path(args.golden)
     if not golden_path.exists():
@@ -61,29 +61,35 @@ def main() -> None:
 
     import cohere
 
+    from eval.checkpoint import ResumableRunner
+    from eval.cohere_utils import call_with_retry
+
     client = cohere.Client(settings.cohere_api_key)
     rows = [json.loads(l) for l in golden_path.read_text(encoding="utf-8").splitlines() if l.strip()]
     if args.limit:
         rows = rows[: args.limit]
 
-    per_question, n_scored, n_correct = [], 0, 0
-    for i, r in enumerate(rows, 1):
-        out = answer_query(r["question"])
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    runner = ResumableRunner(RESULTS_DIR / ".citation.progress.jsonl")
+    if runner.completed_ids:
+        print(f"  resuming: {len(runner.completed_ids)} questions already graded on disk")
+
+    def _grade_row(r):
+        out = call_with_retry(answer_query, r["question"])
         answer, citations = out["answer"], out["citations"]
         if not answer or not citations:
-            # abstention / no-citation answers are excluded from the denominator
-            per_question.append({"id": r["id"], "scored": False,
-                                 "reason": "no answer or no citations"})
-            continue
-        grade = _grade(client, r["question"], answer, citations)
-        n_scored += 1
-        correct = bool(grade.get("all_citations_supported"))
-        n_correct += int(correct)
-        per_question.append({"id": r["id"], "scored": True, "correct": correct,
-                             "grade": grade, "n_citations": len(citations)})
-        if i % 20 == 0:
-            print(f"  graded {i}/{len(rows)} (running acc={n_correct/max(n_scored,1):.3f})")
+            return {"id": r["id"], "scored": False, "reason": "no answer or no citations"}
+        grade = call_with_retry(_grade, client, r["question"], answer, citations)
+        return {"id": r["id"], "scored": True,
+                "correct": bool(grade.get("all_citations_supported")),
+                "grade": grade, "n_citations": len(citations)}
 
+    per_question = runner.run(
+        rows, id_of=lambda r: r["id"], work=_grade_row,
+        on_progress=lambda i, n: print(f"  graded {i}/{n}") if i % 20 == 0 else None,
+    )
+    n_scored = sum(1 for p in per_question if p.get("scored"))
+    n_correct = sum(1 for p in per_question if p.get("scored") and p.get("correct"))
     accuracy = (n_correct / n_scored) if n_scored else None
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -93,6 +99,7 @@ def main() -> None:
         "n_correct": n_correct, "citation_accuracy": accuracy,
         "grader_model": settings.generation_model, "per_question": per_question,
     }, indent=2), encoding="utf-8")
+    runner.clear()  # all questions graded; drop the resumable checkpoint
 
     print("\n================ Citation accuracy ================")
     print(f"  scored {n_scored} answered questions; correct={n_correct}")

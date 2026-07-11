@@ -17,6 +17,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from config import settings
+from eval.checkpoint import ResumableRunner
+from eval.cohere_utils import call_with_retry
 from eval.pipeline import answer_query
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
@@ -38,7 +40,7 @@ def main() -> None:
     args = ap.parse_args()
 
     if not settings.has_cohere:
-        raise SystemExit("COHERE_API_KEY not set — cannot run RAGAS. No fake scores written.")
+        raise SystemExit("COHERE_API_KEY not set - cannot run RAGAS. No fake scores written.")
 
     golden_path = Path(args.golden)
     if not golden_path.exists():
@@ -52,18 +54,24 @@ def main() -> None:
                                context_recall, faithfulness)
 
     rows = _load_golden(golden_path, args.limit)
-    print(f"Running pipeline over {len(rows)} golden questions ...")
+    print(f"Collecting answers over {len(rows)} golden questions (resumable, with retry) ...")
 
-    records = {"question": [], "answer": [], "contexts": [], "ground_truth": []}
-    for i, r in enumerate(rows, 1):
-        out = answer_query(r["question"])
-        records["question"].append(r["question"])
-        records["answer"].append(out["answer"] or "")
-        records["contexts"].append(out["contexts"])
-        records["ground_truth"].append(r["ground_truth"])
-        if i % 20 == 0:
-            print(f"  answered {i}/{len(rows)}")
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    runner = ResumableRunner(RESULTS_DIR / ".ragas_answers.progress.jsonl")
+    if runner.completed_ids:
+        print(f"  resuming: {len(runner.completed_ids)} answers already checkpointed on disk")
 
+    def _answer(row):
+        out = call_with_retry(answer_query, row["question"])
+        return {"question": row["question"], "answer": out["answer"] or "",
+                "contexts": out["contexts"], "ground_truth": row["ground_truth"]}
+
+    collected = runner.run(
+        rows, id_of=lambda r: r["id"], work=_answer,
+        on_progress=lambda i, n: print(f"  answered {i}/{n}") if i % 20 == 0 else None,
+    )
+    keys = ("question", "answer", "contexts", "ground_truth")
+    records = {k: [c[k] for c in collected] for k in keys}
     ds = Dataset.from_dict(records)
     judge = ChatCohere(model=settings.generation_model, cohere_api_key=settings.cohere_api_key)
     emb = HuggingFaceEmbeddings(model_name=settings.embedding_model,
@@ -92,6 +100,7 @@ def main() -> None:
         "per_question": json.loads(df.to_json(orient="records")),
     }
     out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    runner.clear()  # scoring succeeded; drop the resumable answer checkpoint
 
     print("\n================ RAGAS aggregates ================")
     for m, v in aggregates.items():

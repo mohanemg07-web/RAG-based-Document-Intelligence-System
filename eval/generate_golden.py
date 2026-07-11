@@ -65,7 +65,7 @@ def main() -> None:
 
     if not settings.has_cohere:
         raise SystemExit(
-            "COHERE_API_KEY not set — cannot generate the golden set. "
+            "COHERE_API_KEY not set - cannot generate the golden set. "
             "Set the key and re-run. (No fabricated data will be written.)"
         )
 

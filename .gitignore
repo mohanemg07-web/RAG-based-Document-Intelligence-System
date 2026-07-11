@@ -24,8 +24,13 @@ data/cache/
 *.safetensors
 sentence-transformers/
 
-# Eval: keep committed results, ignore scratch
+# Eval: keep committed result JSONs, ignore scratch + resumable checkpoints
 eval/results/*.tmp
+*.progress.jsonl
+
+# Downloaded index bundles (built on Colab, consumed via load_artifacts)
+*.zip
+rag_index_artifacts/
 
 # OS / editor
 .DS_Store
