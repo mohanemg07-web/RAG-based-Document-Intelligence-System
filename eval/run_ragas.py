@@ -77,11 +77,16 @@ def main() -> None:
     emb = HuggingFaceEmbeddings(model_name=settings.embedding_model,
                                cache_folder=str(settings.hf_cache_dir))
 
-    print("Scoring with RAGAS (Cohere judge) ...")
+    # Trial key = 20 calls/min: throttle RAGAS hard (default is 16 concurrent workers,
+    # which would blow the limit instantly) and give it generous retry/backoff.
+    from ragas.run_config import RunConfig
+    run_config = RunConfig(max_workers=2, max_retries=15, max_wait=90, timeout=300)
+
+    print("Scoring with RAGAS (Cohere judge; throttled for trial rate limit) ...")
     result = evaluate(
         ds,
         metrics=[faithfulness, answer_relevancy, context_precision, context_recall],
-        llm=judge, embeddings=emb,
+        llm=judge, embeddings=emb, run_config=run_config,
     )
 
     df = result.to_pandas()

@@ -68,6 +68,17 @@ def main() -> None:
             status = _flag(v, tgt) if tgt is not None else ("measured" if v is not None else "⏳ pending")
             vs = f"{v:.4f}" if v is not None else "pending"
             lines.append(f"| {m} | {vs} | {tgt_s} | {status} |")
+        # interpretive line so the numbers are read together, not cherry-picked
+        cp = agg.get("context_precision")
+        cacc = citation.get("citation_accuracy") if citation else None
+        note = ("> **Read together:** a near-1.0 **faithfulness** reflects tight grounding of "
+                "answers in the *retrieved* context; whether the *right* context was retrieved is "
+                "captured by **context precision**")
+        note += f" ({cp:.3f})" if isinstance(cp, (int, float)) else ""
+        note += " and **citation accuracy**"
+        note += f" ({cacc:.2f})" if isinstance(cacc, (int, float)) else ""
+        note += ". The metrics are read as a set, not cherry-picked."
+        lines += ["", note]
     else:
         lines += ["**pending** — run `python -m eval.run_ragas` (needs COHERE_API_KEY)."]
     lines.append("")
@@ -104,8 +115,10 @@ def main() -> None:
                   f"- cache vs hybrid (mean): **{d['cache_vs_hybrid_mean_pct']}%**",
                   f"- CV target was *40% latency reduction* / *P95 < 800 ms* — compare against the measured rows above."]
     else:
-        lines += ["**pending** — run `python -m eval.benchmark_latency` "
-                  "(dense-only baseline runs without a key)."]
+        lines += ["**Not run on this host (intentional).** The local machine is RAM/swap-bound "
+                  "for the 50k index (per-query embed ~9 s here vs ~22 ms on the Colab T4), so a "
+                  "local latency benchmark would measure swap, not the pipeline. The **Colab T4 "
+                  "retrieval benchmark below is the latency of record.**"]
     lines.append("")
 
     # Colab latency (hardware-attributed, from the build notebook)

@@ -1,0 +1,628 @@
+{
+  "timestamp_utc": "20260712T125031Z",
+  "n_questions": 50,
+  "n_scored": 50,
+  "n_correct": 41,
+  "citation_accuracy": 0.82,
+  "grader_model": "command-r-08-2024",
+  "per_question": [
+    {
+      "__id__": "11307",
+      "id": 11307,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited sources."
+      },
+      "n_citations": 3
+    },
+    {
+      "__id__": "45513",
+      "id": 45513,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited sources."
+      },
+      "n_citations": 2
+    },
+    {
+      "__id__": "37132",
+      "id": 37132,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "N/A"
+      },
+      "n_citations": 2
+    },
+    {
+      "__id__": "7597",
+      "id": 7597,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All citations are supported by the provided sources."
+      },
+      "n_citations": 2
+    },
+    {
+      "__id__": "16988",
+      "id": 16988,
+      "scored": true,
+      "correct": false,
+      "grade": {
+        "all_citations_supported": false,
+        "unsupported": [
+          1
+        ],
+        "reason": "The cited source does not mention the reason for dismissal, nor does it contain any quotes from Prime Minister Mustafa."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "23619",
+      "id": 23619,
+      "scored": true,
+      "correct": false,
+      "grade": {
+        "all_citations_supported": false,
+        "unsupported": [
+          1
+        ],
+        "reason": "The cited source does not mention the installation of a Fresnel lens or any other type of lens."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "4202",
+      "id": 4202,
+      "scored": true,
+      "correct": false,
+      "grade": {
+        "all_citations_supported": false,
+        "unsupported": [
+          1
+        ],
+        "reason": "The cited source does not mention the grant received by Celina A. Suarez or the American Geosciences Institute."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "8941",
+      "id": 8941,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the provided sources."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "45099",
+      "id": 45099,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited sources."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "49021",
+      "id": 49021,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited sources."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "47418",
+      "id": 47418,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "Both cited sources explicitly state that the Tuparian branch exhibits the nominative-absolutive alignment pattern in its main clauses."
+      },
+      "n_citations": 2
+    },
+    {
+      "__id__": "41178",
+      "id": 41178,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited sources."
+      },
+      "n_citations": 4
+    },
+    {
+      "__id__": "49119",
+      "id": 49119,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "Both cited sources explicitly state that Bretagne-Jean Floc'h entered the UCI Continental category in 2005."
+      },
+      "n_citations": 2
+    },
+    {
+      "__id__": "20054",
+      "id": 20054,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims in the answer are supported by the cited source."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "25205",
+      "id": 25205,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All cited sources support the answer."
+      },
+      "n_citations": 4
+    },
+    {
+      "__id__": "20982",
+      "id": 20982,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited sources."
+      },
+      "n_citations": 4
+    },
+    {
+      "__id__": "30342",
+      "id": 30342,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All cited sources support the answer."
+      },
+      "n_citations": 3
+    },
+    {
+      "__id__": "41165",
+      "id": 41165,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "Both cited sources explicitly state that Rabbi Yoel Halpern founded the Vaad Harabanim of the British Zone."
+      },
+      "n_citations": 2
+    },
+    {
+      "__id__": "6388",
+      "id": 6388,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited sources."
+      },
+      "n_citations": 3
+    },
+    {
+      "__id__": "23326",
+      "id": 23326,
+      "scored": true,
+      "correct": false,
+      "grade": {
+        "all_citations_supported": false,
+        "unsupported": [
+          1
+        ],
+        "reason": "The cited source does not provide a specific date or month for when Chris Dickinson joined Tom Lawlor's team in New Japan Pro-Wrestling."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "13166",
+      "id": 13166,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited sources."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "31423",
+      "id": 31423,
+      "scored": true,
+      "correct": false,
+      "grade": {
+        "all_citations_supported": false,
+        "unsupported": [
+          1
+        ],
+        "reason": "The cited source does not specify the minimum number of riders required for a team to be eligible for the 2020 UCI ProTeams."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "35617",
+      "id": 35617,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "Both sources explicitly state that Krzysztof Sobolewski joined Law and Justice in 2003."
+      },
+      "n_citations": 2
+    },
+    {
+      "__id__": "2688",
+      "id": 2688,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All cited sources support the answer."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "32910",
+      "id": 32910,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited sources."
+      },
+      "n_citations": 4
+    },
+    {
+      "__id__": "8348",
+      "id": 8348,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited sources."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "29104",
+      "id": 29104,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the provided sources."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "5686",
+      "id": 5686,
+      "scored": true,
+      "correct": false,
+      "grade": {
+        "all_citations_supported": false,
+        "unsupported": [
+          1
+        ],
+        "reason": "The cited source does not mention any offer of free will-writing services to NHS staff."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "28636",
+      "id": 28636,
+      "scored": true,
+      "correct": false,
+      "grade": {
+        "all_citations_supported": false,
+        "unsupported": [
+          1
+        ],
+        "reason": "Neither of the cited sources mentions Florian Vermeersch's placement in the Antwerp Port Epic in 2022 or 2023."
+      },
+      "n_citations": 2
+    },
+    {
+      "__id__": "198",
+      "id": 198,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims in the answer are supported by the cited source."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "38187",
+      "id": 38187,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited sources."
+      },
+      "n_citations": 2
+    },
+    {
+      "__id__": "26344",
+      "id": 26344,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited source."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "5260",
+      "id": 5260,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited sources."
+      },
+      "n_citations": 3
+    },
+    {
+      "__id__": "2391",
+      "id": 2391,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All cited sources provide relevant information and support the answer."
+      },
+      "n_citations": 4
+    },
+    {
+      "__id__": "29313",
+      "id": 29313,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited sources."
+      },
+      "n_citations": 2
+    },
+    {
+      "__id__": "25001",
+      "id": 25001,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited sources."
+      },
+      "n_citations": 2
+    },
+    {
+      "__id__": "4155",
+      "id": 4155,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited sources."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "4203",
+      "id": 4203,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the provided source."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "7150",
+      "id": 7150,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "Both cited sources support the answer."
+      },
+      "n_citations": 2
+    },
+    {
+      "__id__": "25010",
+      "id": 25010,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All cited sources support the answer."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "27424",
+      "id": 27424,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited sources."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "30004",
+      "id": 30004,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims made in the answer are supported by the cited sources."
+      },
+      "n_citations": 3
+    },
+    {
+      "__id__": "32566",
+      "id": 32566,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "Both sources support the claim that Special Olympics International has been working with the Government of Belize since 2008 to raise awareness about disability in the country."
+      },
+      "n_citations": 2
+    },
+    {
+      "__id__": "4710",
+      "id": 4710,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited sources."
+      },
+      "n_citations": 5
+    },
+    {
+      "__id__": "47470",
+      "id": 47470,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All citations are supported."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "44649",
+      "id": 44649,
+      "scored": true,
+      "correct": false,
+      "grade": {
+        "all_citations_supported": false,
+        "unsupported": [
+          1
+        ],
+        "reason": "The cited source does not provide any information about the establishment date of Wenlong Subdistrict."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "33082",
+      "id": 33082,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited sources."
+      },
+      "n_citations": 2
+    },
+    {
+      "__id__": "43339",
+      "id": 43339,
+      "scored": true,
+      "correct": false,
+      "grade": {
+        "all_citations_supported": false,
+        "unsupported": [
+          1
+        ],
+        "reason": "The cited source does not provide any information about the critical consensus score or any reviews for the album."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "31406",
+      "id": 31406,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited sources."
+      },
+      "n_citations": 1
+    },
+    {
+      "__id__": "2016",
+      "id": 2016,
+      "scored": true,
+      "correct": true,
+      "grade": {
+        "all_citations_supported": true,
+        "unsupported": [],
+        "reason": "All claims are supported by the cited source."
+      },
+      "n_citations": 1
+    }
+  ]
+}

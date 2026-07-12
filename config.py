@@ -67,7 +67,7 @@ class Settings(BaseSettings):
     rerank_model: str = "rerank-english-v3.0"
 
     # ---- Generation ----
-    generation_model: str = "command-r"
+    generation_model: str = "command-r-08-2024"  # command-r (no suffix) was retired 2025-09-15
     generation_max_tokens: int = 512
     generation_temperature: float = 0.0
 

@@ -16,25 +16,116 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import re
 from pathlib import Path
 
 from config import settings
+from eval.cohere_utils import call_with_retry
 from ingestion import store
 
 OUT_PATH = Path(__file__).resolve().parent / "golden_200.jsonl"
 
+# ---- self-containment filter -------------------------------------------------
+# Reject questions that a reader who never saw the chunk could not answer: dangling
+# definite references ("the government/company/team/..."), list-relative references
+# ("listed"/"the list"), or anchoring only on a pronoun with no named entity. Such
+# questions fail retrieval for reasons unrelated to pipeline quality and would corrupt
+# RAGAS context metrics. Rejected questions are regenerated (see gen_until).
+_GENERIC_HEAD = {
+    "government", "administration", "company", "corporation", "firm", "team", "club",
+    "academy", "university", "college", "school", "institute", "film", "movie", "album",
+    "song", "band", "book", "novel", "series", "show", "city", "town", "village", "country",
+    "nation", "state", "province", "region", "war", "battle", "campaign", "project", "mission",
+    "act", "law", "bill", "treaty", "agreement", "organization", "organisation", "party",
+    "movement", "league", "season", "tournament", "competition", "championship", "lab",
+    "laboratory", "mill", "bridge", "building", "tower", "station", "church", "temple",
+    "museum", "award", "prize", "festival", "conference", "committee", "council", "board",
+    "ministry", "department", "agency", "group", "foundation", "society", "association",
+    "union", "federation", "list", "table", "cell", "conjecture", "theorem",
+}
+_STOP = {
+    "the", "of", "and", "for", "in", "on", "by", "to", "a", "an", "its", "his", "her",
+    "their", "was", "were", "is", "are", "what", "which", "who", "when", "where", "how",
+    "did", "does", "name", "year", "during", "from", "with", "at",
+}
+_MONTHS = {
+    "january", "february", "march", "april", "may", "june", "july", "august",
+    "september", "october", "november", "december", "monday", "tuesday", "wednesday",
+    "thursday", "friday", "saturday", "sunday",
+}
+_RELATIVE = re.compile(
+    r"\b(listed|the list|the table|the following|the above|the chart|the diagram)\b", re.I)
+# two+ capitalized tokens (optionally joined by of/the/de/…): a named entity
+_MULTICAP = re.compile(
+    r"\b[A-Z][A-Za-z'’.-]+(?:\s+(?:of|the|de|la|van|von|and|&|[A-Z][A-Za-z'’.-]+))*"
+    r"\s+[A-Z][A-Za-z'’.-]+")
+
+
+def _words(s: str) -> list:
+    return [t for t in re.findall(r"\w+", s, re.UNICODE) if not t.isdigit()]
+
+
+def _title_terms(title: str) -> set:
+    return {t.lower() for t in _words(title)
+            if len(t) > 2 and t.lower() not in _STOP and t.lower() not in _GENERIC_HEAD}
+
+
+def _has_named_anchor(question: str, title: str) -> bool:
+    tterms = _title_terms(title)
+    qtoks = _words(question)
+    if any(t.lower() in tterms for t in qtoks):   # names a distinctive title term
+        return True
+    if _MULTICAP.search(question):                # multi-word proper noun
+        return True
+    # single proper noun (capitalized, not sentence-initial, not a month/day/generic)
+    for i, t in enumerate(qtoks):
+        if i == 0:
+            continue
+        if t[:1].isupper() and t.lower() not in _MONTHS \
+                and t.lower() not in _GENERIC_HEAD and t.lower() not in _STOP:
+            return True
+    return False
+
+
+def is_self_contained(question: str, title: str) -> bool:
+    if _RELATIVE.search(question):
+        return False
+    return _has_named_anchor(question, title)
+# Checkpoint so the reviewed sample survives across invocations (generation uses
+# temperature>0, so it is not reproducible — the approved run must reuse the exact
+# questions the user reviewed). Gitignored via *.progress.jsonl.
+PROGRESS = Path(__file__).resolve().parent / "results" / ".golden.progress.jsonl"
+
+
+def _load_progress() -> list:
+    rows = []
+    if PROGRESS.exists():
+        for line in PROGRESS.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                rows.append(json.loads(line))
+    return rows
+
 _GEN_PREAMBLE = (
-    "You write evaluation questions for a retrieval system. Given a passage, "
-    "produce ONE clear, self-contained factual question that can be answered "
-    "SOLELY from the passage, and a short ground-truth answer. Do not reference "
-    "'the passage'. Return strict JSON: {\"question\": ..., \"ground_truth\": ...}."
+    "You write evaluation questions for a retrieval system. Given a Wikipedia article "
+    "TITLE and a PASSAGE from it, produce ONE clear, SELF-CONTAINED factual question "
+    "answerable SOLELY from the passage, plus a short ground-truth answer.\n"
+    "The question MUST be answerable by someone who has NEVER seen the passage: it must "
+    "explicitly NAME its subject using the article title or a proper noun from the passage. "
+    "NEVER anchor the question on a bare definite phrase like 'the government', 'the company', "
+    "'the team', 'the academy', 'the film', 'the city', nor on a pronoun ('he'/'it'/'they'), "
+    "and NEVER say 'listed'/'the list'/'the passage'/'this text'.\n"
+    "BAD:  'When did the academy celebrate its bicentennial?'\n"
+    "GOOD: 'When did the Peter the Great Military Academy celebrate its bicentennial?'\n"
+    "Return strict JSON: {\"question\": ..., \"ground_truth\": ...}."
 )
 
 
 def _gen_one(client, chunk: dict) -> dict | None:
     import cohere  # noqa
 
-    msg = f"TITLE: {chunk['title']}\nPASSAGE:\n{chunk['text']}\n\nReturn JSON only."
+    msg = (f"ARTICLE TITLE: {chunk['title']}\n\nPASSAGE:\n{chunk['text']}\n\n"
+           f"Write a self-contained question that NAMES its subject (use the title). "
+           f"Return JSON only.")
     resp = client.chat(
         model=settings.generation_model, message=msg, preamble=_GEN_PREAMBLE,
         temperature=0.3, max_tokens=200,
@@ -65,7 +156,11 @@ def main() -> None:
                     help="questions to show for manual review before generating the full set")
     ap.add_argument("--seed", type=int, default=13)
     ap.add_argument("--yes", action="store_true",
-                    help="skip the review pause (non-interactive / CI)")
+                    help="skip the review pause / approve: resume checkpoint, write full set")
+    ap.add_argument("--emit-sample", action="store_true",
+                    help="generate + print the review sample, checkpoint it, and exit (for out-of-band approval)")
+    ap.add_argument("--fresh", action="store_true",
+                    help="discard any existing checkpoint and regenerate from scratch")
     args = ap.parse_args()
 
     if not settings.has_cohere:
@@ -76,32 +171,59 @@ def main() -> None:
 
     import cohere
 
+    if args.fresh and PROGRESS.exists():
+        PROGRESS.unlink()
+        print("Discarded previous checkpoint (--fresh).")
+
     client = cohere.Client(settings.cohere_api_key)
     chunks = store.load_chunks()
+
+    rows = _load_progress()          # resume any checkpointed questions
+    used = {r["source_chunk_id"] for r in rows}
+    if rows:
+        print(f"  resuming from checkpoint: {len(rows)} questions already generated")
+
     rng = random.Random(args.seed)
-    # sample from chunks with enough substance to ground a question
-    pool = [c for c in chunks if len(c["text"]) > 400]
+    # sample from chunks with enough substance to ground a question; skip used ones
+    pool = [c for c in chunks if len(c["text"]) > 400 and c["chunk_id"] not in used]
     rng.shuffle(pool)
     pool_iter = iter(pool)
 
-    rows, state = [], {"tried": 0}
+    PROGRESS.parent.mkdir(parents=True, exist_ok=True)
+    pf = PROGRESS.open("a", encoding="utf-8")
+    state = {"tried": 0, "rejected": 0}
 
     def gen_until(target: int) -> None:
         for chunk in pool_iter:
             if len(rows) >= target:
                 return
             state["tried"] += 1
-            row = _gen_one(client, chunk)
-            if row:
-                rows.append(row)
-                if len(rows) % 10 == 0:
-                    print(f"  generated {len(rows)}/{args.n} (tried {state['tried']})")
+            row = call_with_retry(_gen_one, client, chunk)  # backoff on rate limits
+            if not row:
+                continue
+            if not is_self_contained(row["question"], row["source_title"]):
+                state["rejected"] += 1   # dangling/pronoun/list-relative -> regenerate
+                continue
+            rows.append(row)
+            pf.write(json.dumps(row, ensure_ascii=False) + "\n")
+            pf.flush()
+            if len(rows) % 10 == 0:
+                print(f"  generated {len(rows)}/{args.n} "
+                      f"(tried {state['tried']}, filtered {state['rejected']})")
 
-    # Phase 1: generate the review sample and PAUSE for manual approval.
+    # Phase 1: generate the review sample.
     sample_n = min(args.sample_size, args.n)
     print(f"Generating {sample_n} sample questions for review ...")
     gen_until(sample_n)
     _print_review_sample(rows[:sample_n])
+
+    if args.emit_sample:
+        pf.close()
+        print(f"\n[emit-sample] {len(rows)} sample questions checkpointed to "
+              f"{PROGRESS.relative_to(Path.cwd()) if PROGRESS.is_relative_to(Path.cwd()) else PROGRESS}.")
+        print("APPROVE -> re-run with --yes (resumes this exact sample, completes the set).")
+        print("REJECT  -> re-run with --fresh --emit-sample (regenerates a new sample).")
+        return
 
     if not args.yes:
         try:
@@ -110,17 +232,22 @@ def main() -> None:
         except EOFError:
             resp = ""
         if resp != "y":
-            print("Aborted — no golden_200.jsonl written. Adjust prompt/seed and re-run "
-                  "(or pass --yes to skip this pause).")
+            pf.close()
+            print("Aborted — sample kept in checkpoint. Re-run with --yes to resume, "
+                  "or --fresh to regenerate.")
             return
 
     # Phase 2: generate the remainder and write.
     print(f"Approved. Generating the remaining {args.n - len(rows)} ...")
     gen_until(args.n)
+    pf.close()
     with OUT_PATH.open("w", encoding="utf-8") as f:
         for r in rows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
     print(f"Wrote {len(rows)} questions -> {OUT_PATH}")
+    if PROGRESS.exists():
+        PROGRESS.unlink()
+        print("Cleared golden checkpoint.")
 
 
 def _print_review_sample(sample) -> None:

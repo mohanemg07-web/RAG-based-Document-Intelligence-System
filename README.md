@@ -91,25 +91,39 @@ degrade gracefully and say so (no fabricated answers).
 
 ## Measured results
 
-Pulled from [`eval/RESULTS.md`](eval/RESULTS.md) (regenerate with
-`python -m eval.make_results_md`). Each metric is backed by a timestamped file in
-[`eval/results/`](eval/results/) or marked **pending** until its eval is run.
+Every number below comes from an actual run saved in [`eval/results/`](eval/results/);
+full detail + per-question scores in [`eval/RESULTS.md`](eval/RESULTS.md) (regenerate with
+`python -m eval.make_results_md`). Corpus: **50,000 chunks over 14,500 Wikipedia articles**.
 
-| Metric | Where it's proven |
+**RAGAS** — full pipeline, n=50, judge `command-r-08-2024`
+([`ragas_*.json`](eval/results/)):
+
+| Metric | Measured |
 |---|---|
-| RAGAS faithfulness / relevancy / context precision / recall | `eval/results/ragas_*.json` |
-| Citation accuracy (rubric: [`eval/CITATION_RUBRIC.md`](eval/CITATION_RUBRIC.md)) | `eval/results/citation_*.json` |
-| Latency: dense-only vs hybrid+rerank vs cache | `eval/results/latency_*.json` |
+| faithfulness | **0.995** |
+| answer relevancy | **0.886** |
+| context precision | **0.888** |
+| context recall | **0.959** |
 
-Run the evals:
+**Citation accuracy** — n=50, rubric [`eval/CITATION_RUBRIC.md`](eval/CITATION_RUBRIC.md)
+([`citation_*.json`](eval/results/)): **0.82** (41/50 answers fully supported).
+
+**Retrieval latency** — Colab **Tesla T4**, N=100
+([`latency_colab_*.json`](eval/results/)): dense-only **22 ms** mean · hybrid (FAISS+BM25+RRF)
+**283 ms** mean / **381 ms** P95. Hybrid trades latency for recall — it is *slower* than
+dense, not faster. Warm app-level cache hit ≈ **0.06 ms** (in-process LRU). *(Measured on
+GPU; the Render CPU free tier is slower — see "Render fit". A local benchmark here is
+swap-bound and not run.)*
+
+Reproduce:
 
 ```bash
 pip install -r requirements-eval.txt
-python -m eval.generate_golden            # -> eval/golden_200.jsonl (needs COHERE_API_KEY)
-python -m eval.run_ragas                  # -> eval/results/ragas_*.json
-python -m eval.citation_accuracy          # -> eval/results/citation_*.json
-python -m eval.benchmark_latency          # -> eval/results/latency_*.json  (baseline is keyless)
-python -m eval.make_results_md            # -> eval/RESULTS.md
+cp .env.example .env                       # set COHERE_API_KEY
+python -m eval.generate_golden             # -> eval/golden_200.jsonl (20-question review pause)
+python -m eval.run_ragas --limit 50        # -> eval/results/ragas_*.json  (resumable)
+python -m eval.citation_accuracy --limit 50 # -> eval/results/citation_*.json  (resumable)
+python -m eval.make_results_md             # -> eval/RESULTS.md
 ```
 
 ## Free-tier design decisions
