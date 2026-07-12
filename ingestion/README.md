@@ -9,7 +9,15 @@ The headline number is **chunks**, not documents. One Wikipedia *article* is spl
 into many *chunks* by the splitter; the corpus is deliberately sized to **≥ 50,000
 chunks**. The exact figures for any build are recorded in `data/index/manifest.json`
 (`n_chunks` and `n_articles`) and verified by `store.validate_index()` — the CV
-number is whatever that file says, never a guess.
+number is whatever that file says, never a guess. Cite it as "50,000-chunk index over
+N articles", never "50,000 documents".
+
+**Corpus breadth.** Two controls keep the 50k chunks spread across *many* articles
+rather than concentrated in a few long ones (which would make retrieval unrealistically
+easy and the demo narrow): `max_chunks_per_doc` caps chunks per article, and a streaming
+`shuffle_buffer` samples across the whole encyclopedia instead of the alphabetical
+prefix. Both live in `config.py` and are mirrored in `build_index_colab.ipynb`; the
+manifest records the values used.
 
 ## Pipeline
 

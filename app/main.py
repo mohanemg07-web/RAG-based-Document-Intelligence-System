@@ -60,9 +60,15 @@ def _cache_key(req: QueryRequest) -> str:
 @app.get("/health")
 async def health():
     r = get_retriever()
+    try:
+        from ingestion import store
+        n_articles = store.load_manifest().get("n_articles")
+    except Exception:
+        n_articles = None
     return {
         "status": "ok",
         "n_chunks": r.n_chunks,
+        "n_articles": n_articles,   # corpus breadth (chunks span this many articles)
         "generation_available": generation.generation_available(),
         "rerank_enabled": settings.enable_rerank and settings.has_cohere,
         "rss_mb": round(_rss_mb(), 1),

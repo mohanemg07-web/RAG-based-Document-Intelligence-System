@@ -35,7 +35,9 @@ with st.sidebar:
     try:
         h = requests.get(f"{API_URL}/health", timeout=10).json()
         st.success("API healthy")
-        st.metric("Indexed chunks", f"{h.get('n_chunks', 0):,}")
+        c1, c2 = st.columns(2)
+        c1.metric("Indexed chunks", f"{h.get('n_chunks', 0):,}")
+        c2.metric("Articles", f"{h.get('n_articles') or '—':,}" if isinstance(h.get('n_articles'), int) else "—")
         st.write(f"Generation: {'✅' if h.get('generation_available') else '⏳ no key'}")
         st.write(f"Rerank: {'✅' if h.get('rerank_enabled') else '⏳ off/no key'}")
         st.write(f"RSS: {h.get('rss_mb', '?')} MB / 512 MB")

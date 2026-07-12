@@ -34,9 +34,12 @@ def chunk_documents(docs: Iterator[Dict], target_chunks: int) -> Tuple[List[Dict
     chunks: List[Dict] = []
     n_docs = 0
 
+    cap = settings.max_chunks_per_doc
     for doc in docs:
         n_docs += 1
         pieces = splitter.split_text(doc["text"])
+        if cap:
+            pieces = pieces[:cap]  # cap chunks/article for corpus breadth
         cursor = 0
         for piece in pieces:
             # locate the span in the source text (approximate but stable)

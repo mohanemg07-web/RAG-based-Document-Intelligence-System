@@ -1,9 +1,14 @@
 # RAG-based Document Intelligence System
 
-Production-shaped Retrieval-Augmented Generation over a **50,000+ chunk** Wikipedia
-corpus, built to run end-to-end on **free tiers**: FastAPI backend on Render
-(512 MB), Streamlit dashboard on Streamlit Community Cloud, embeddings via a small
-HuggingFace model on CPU.
+Production-shaped Retrieval-Augmented Generation over a **50,000-chunk** hybrid index
+spanning **thousands of Wikipedia articles** (a per-article chunk cap + streaming
+shuffle keep the corpus broad; the exact `n_chunks` and `n_articles` live in
+`data/index/manifest.json`). Built to run end-to-end on **free tiers**: FastAPI backend
+on Render (512 MB), Streamlit dashboard on Streamlit Community Cloud, embeddings via a
+small HuggingFace model on CPU.
+
+> **Wording, precisely:** this is a *50,000-chunk index over N Wikipedia articles*
+> (N = `n_articles` in the manifest) — **not** "50,000 documents". Chunks ≠ documents.
 
 **Pipeline:** FAISS (dense) + BM25 (sparse) → Reciprocal Rank Fusion → Cohere
 Rerank → Cohere `command-r` generation with grounded citations. Async FastAPI,

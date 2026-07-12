@@ -25,6 +25,10 @@ def stream_wikipedia(max_articles: int | None = None) -> Iterator[Dict]:
         streaming=True,
         cache_dir=str(settings.hf_cache_dir),
     )
+    # Shuffle the stream (shard order + buffer) so we sample diverse topics across
+    # the whole encyclopedia rather than the alphabetical prefix. Mirrors the notebook.
+    if settings.shuffle_buffer:
+        ds = ds.shuffle(seed=settings.dataset_seed, buffer_size=settings.shuffle_buffer)
 
     count = 0
     for row in ds:

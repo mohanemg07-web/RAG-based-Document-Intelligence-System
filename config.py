@@ -36,6 +36,13 @@ class Settings(BaseSettings):
     chunk_size: int = 800
     chunk_overlap: int = 120
 
+    # Corpus breadth (kept in lockstep with ingestion/build_index_colab.ipynb):
+    # cap chunks per article so 50k chunks span thousands of articles, and shuffle
+    # the stream so we sample across the whole encyclopedia, not the A-prefix.
+    max_chunks_per_doc: int = 10       # 0 = no cap
+    shuffle_buffer: int = 10_000       # 0 = no streaming shuffle
+    dataset_seed: int = 42
+
     # ---- Embeddings (free, CPU-friendly) ----
     embedding_model: str = "BAAI/bge-small-en-v1.5"  # 384-dim, ~130MB, strong MTEB for its size
     embedding_batch_size: int = 128
