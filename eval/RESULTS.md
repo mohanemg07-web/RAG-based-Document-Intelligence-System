@@ -16,7 +16,18 @@
 
 ## Latency benchmark — Colab (hardware-attributed)
 
-**pending** — produced by the Colab build notebook (`ingestion/build_index_colab.ipynb`, section 6) and installed via `load_artifacts`.
+Source: `eval/results/latency_colab_20260711T190649Z.json` — retrieval latency (dense-only vs hybrid, rerank excluded/keyless), cold + warm cache; N=100 queries.
+Hardware: GPU=`Tesla T4`, CPU=2, RAM=13.6 GB, device=`cuda`.
+
+| Config | mean (ms) | p50 (ms) | P95 (ms) |
+|---|---|---|---|
+| dense-only | 17.51 | 17.191 | 19.58 |
+| hybrid (no rerank) | 276.127 | 256.007 | 376.893 |
+| hybrid + cache hit | 0.0 | 0.0 | 0.001 |
+
+- hybrid vs dense (mean): **1477.0%**
+- cache vs hybrid (mean): **-100.0%**
+- NB: GPU-embedded on Colab; the Render CPU free tier is slower (see README 'Render fit').
 
 ## CV reconciliation (measured vs aspirational)
 
@@ -27,5 +38,5 @@ Status is **MEASURED** (value came from the linked JSON) or **PENDING** (the run
 | Faithfulness | 0.89 | — | **PENDING** | `python -m eval.run_ragas` |
 | Answer relevancy | 0.85 | — | **PENDING** | `python -m eval.run_ragas` |
 | Citation accuracy | 0.91 | — | **PENDING** | `python -m eval.citation_accuracy` |
-| Latency reduction | 40% | — | **PENDING** | `python -m eval.benchmark_latency` |
-| P95 latency (hybrid) | < 800 ms | — | **PENDING** | `python -m eval.benchmark_latency` |
+| Latency reduction | 40% | -100.0% | **MEASURED** | `eval/results/latency_colab_20260711T190649Z.json` |
+| P95 latency (hybrid) | < 800 ms | 376.893 ms (Colab GPU) | **MEASURED** | `eval/results/latency_colab_20260711T190649Z.json` |
