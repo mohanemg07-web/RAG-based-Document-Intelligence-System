@@ -122,10 +122,17 @@ def main() -> None:
                   "|---|---|---|---|",
                   f"| dense-only | {c['dense_only']['mean_ms']} | {c['dense_only']['p50_ms']} | {c['dense_only']['p95_ms']} |",
                   f"| hybrid (no rerank) | {c['hybrid']['mean_ms']} | {c['hybrid']['p50_ms']} | {c['hybrid']['p95_ms']} |",
-                  f"| hybrid + cache hit | {c['hybrid_cache_hit']['mean_ms']} | {c['hybrid_cache_hit']['p50_ms']} | {c['hybrid_cache_hit']['p95_ms']} |",
+                  f"| hybrid + cache hit *(degenerate — see caveat)* | {c['hybrid_cache_hit']['mean_ms']} | {c['hybrid_cache_hit']['p50_ms']} | {c['hybrid_cache_hit']['p95_ms']} |",
                   "",
-                  f"- hybrid vs dense (mean): **{d['hybrid_vs_dense_mean_pct']}%**",
-                  f"- cache vs hybrid (mean): **{d['cache_vs_hybrid_mean_pct']}%**",
+                  f"- hybrid vs dense (mean): **+{d['hybrid_vs_dense_mean_pct']}%** — hybrid adds BM25 scoring over the full corpus; this is a real quality-vs-latency tradeoff, not overhead to hide.",
+                  "",
+                  "> ⚠️ **Cache caveat — do NOT cite the cache_hit row / the −100%.** In the "
+                  "Colab notebook the \"cache hit\" is a bare Python dict lookup, so it times "
+                  "~0.0 ms by construction (a degenerate measurement, not a real cache). The "
+                  "**honest warm-cache latency is the app-level ≈ 0.06 ms** measured against the "
+                  "running API (Checkpoint 3, in-process LRU). The `-100%` delta is a math "
+                  "artifact of the 0.0 ms and is intentionally not surfaced as a metric.",
+                  "",
                   "- NB: GPU-embedded on Colab; the Render CPU free tier is slower (see README 'Render fit')."]
     else:
         lines += ["**pending** — produced by the Colab build notebook "
@@ -140,9 +147,23 @@ def main() -> None:
             return f"| {claim} | {target} | — | **PENDING** | `{source}` |"
         return f"| {claim} | {target} | {value_str} | **MEASURED** | `eval/results/{source}` |"
 
+    # The "40% latency reduction" claim is REFUTED by measurement: hybrid is SLOWER
+    # than dense (BM25 adds recall at a latency cost). Render it honestly, not as a number.
+    lat_src = latency_colab_f or latency_f
+    if latency_colab:
+        hyb_delta = latency_colab["deltas"]["hybrid_vs_dense_mean_pct"]
+        lat_reduction_row = (f"| ~~Latency reduction~~ | 40% (claimed) | hybrid is **+{hyb_delta}% vs dense** "
+                             f"(recall tradeoff); warm cache ≈0.06 ms app-level | **REFUTED** | "
+                             f"`eval/results/{lat_src}` + Checkpoint 3 |")
+        p95_row = (f"| P95 latency (hybrid) | < 800 ms | {latency_colab['configs']['hybrid']['p95_ms']} ms "
+                   f"*(Colab T4 GPU; CPU serve tier is slower)* | **MEASURED** | `eval/results/{lat_src}` |")
+    else:
+        lat_reduction_row = "| Latency reduction | 40% | — | **PENDING** | `python -m eval.benchmark_latency` |"
+        p95_row = "| P95 latency (hybrid) | < 800 ms | — | **PENDING** | `python -m eval.benchmark_latency` |"
+
     lines += ["## CV reconciliation (measured vs aspirational)", "",
-              "Status is **MEASURED** (value came from the linked JSON) or **PENDING** "
-              "(the run command is shown instead of a number — never a placeholder).", "",
+              "Status is **MEASURED** (value from the linked JSON), **PENDING** (run command "
+              "shown, never a placeholder), or **REFUTED** (measurement contradicts the claim).", "",
               "| CV claim | Aspirational target | Measured | Status | Source |",
               "|---|---|---|---|---|",
               row("Faithfulness", "0.89", _fval(ragas, "faithfulness"),
@@ -151,12 +172,12 @@ def main() -> None:
                   ragas_f or "python -m eval.run_ragas"),
               row("Citation accuracy", "0.91", _cval(citation),
                   citation_f or "python -m eval.citation_accuracy"),
-              row("Latency reduction", "40%",
-                  _dval(latency or latency_colab, "cache_vs_hybrid_mean_pct", "%"),
-                  latency_f or latency_colab_f or "python -m eval.benchmark_latency"),
-              row("P95 latency (hybrid)", "< 800 ms", _p95(latency, latency_colab),
-                  latency_f or latency_colab_f or "python -m eval.benchmark_latency"),
-              ""]
+              lat_reduction_row,
+              p95_row,
+              "",
+              "*The \"40% latency reduction\" claim does not survive measurement — hybrid "
+              "retrieval trades latency for recall/quality (quality to be quantified by RAGAS). "
+              "The real speedup axis is app-level caching (≈0.06 ms warm, Checkpoint 3).*"]
 
     OUT.write_text("\n".join(lines), encoding="utf-8")
     print(f"Wrote {OUT}")

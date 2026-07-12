@@ -1,5 +1,5 @@
 {
-  "timestamp_utc": "20260711T190649Z",
+  "timestamp_utc": "20260712T084909Z",
   "source": "colab",
   "n_queries": 100,
   "measures": "retrieval latency (dense-only vs hybrid, rerank excluded/keyless), cold + warm cache",
@@ -12,23 +12,23 @@
   },
   "configs": {
     "dense_only": {
-      "mean_ms": 17.51,
-      "p50_ms": 17.191,
-      "p95_ms": 19.58
+      "mean_ms": 21.976,
+      "p50_ms": 21.087,
+      "p95_ms": 29.008
     },
     "hybrid": {
-      "mean_ms": 276.127,
-      "p50_ms": 256.007,
-      "p95_ms": 376.893
+      "mean_ms": 283.294,
+      "p50_ms": 271.687,
+      "p95_ms": 381.471
     },
     "hybrid_cache_hit": {
       "mean_ms": 0.0,
       "p50_ms": 0.0,
-      "p95_ms": 0.001
+      "p95_ms": 0.0
     }
   },
   "deltas": {
-    "hybrid_vs_dense_mean_pct": 1477.0,
+    "hybrid_vs_dense_mean_pct": 1189.1,
     "cache_vs_hybrid_mean_pct": -100.0
   }
 }
